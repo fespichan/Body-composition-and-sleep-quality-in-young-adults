@@ -94,6 +94,7 @@ Each script produces one manuscript object. Run them in numerical order.
 | 08 | `08_figure1_flow.R` | **Figure 1** (participant flow) | the keystone | `.tif` (1200 dpi) |
 | 09 | `09_figure2_forest.R` | **Figure 2** (forest plot) | the imputations | `.tif` (1200 dpi) |
 | 10 | `10_supp_figures.R` | **Figures S1–S5** | the imputations | `.tif` (600 dpi; S5 at 1200) |
+| 11 | `11_graphical_abstract.R` | **Graphical abstract** | the keystone + the imputations | `.tif` (1200 dpi and 300 dpi) |
 
 Step 02 takes about 5 minutes; every other step runs in seconds. Total ≈ 7 minutes.
 
@@ -171,7 +172,7 @@ nine figures by checksum.
 | Manuscript output | Regenerates from committed code? |
 |---|---|
 | Table 1 (descriptives by sex) | ✅ `03_table1_descriptive.R` — all 91 cells asserted |
-| Table 2 (four-predictor model, n = 206) | ✅ `05_table2_global_model.R` — every value asserted |
+| Table 2 (four-predictor model, n = 206) | ✅ `05_table2_global_model.R` — every value asserted, unadjusted and adjusted |
 | Table 3 (component-level grid) | ✅ `07_component_grids.R` |
 | Table S2 (GVIF) | ✅ `05_table2_global_model.R` |
 | Figure 1 (participant flow) | ✅ `08_figure1_flow.R` |
@@ -179,6 +180,7 @@ nine figures by checksum.
 | Figures 3–4 (MFA) | ✅ `06_mfa.R` |
 | Figures S1–S4 (imputation diagnostics) | ✅ `10_supp_figures.R` |
 | Figure S5 (MFA, Component 7) | ✅ `10_supp_figures.R` — writes `FigureS8_*.tif`, an obsolete filename for what the supplementary numbers **S5** |
+| Graphical abstract | ✅ `11_graphical_abstract.R` — counts and odds ratios asserted against Table 2 before drawing |
 | **Table S1 (reliability)** | ⚠ `04_reliability.R` runs, but reads the **private** workbook, so it is the one published object a reader cannot regenerate from this repository |
 
 ### Two conventions worth knowing

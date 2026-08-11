@@ -129,6 +129,55 @@ fit_global <- function(rows_idx, label) {
 primary <- fit_global(id_206, "PRIMARY - n = 206 (>=1 observed PSQI component)")
 sens    <- fit_global(id_all, "SENSITIVITY - n = 289 (full cohort)")
 
+## ---------- unadjusted (single-variable) models, STROBE item 16a ----------
+# One model per exposure, each fitted on the SAME analytic sample and pooled
+# by the same rules as the adjusted model, so the two columns of Table 2 are
+# comparable. BMI category enters as one model with both contrasts.
+fit_unadjusted <- function(rows_idx, label) {
+  terms <- c("sex", "age", "bmic", "hb")
+  out <- NULL
+  for (v in terms) {
+    fits <- vector("list", n_imp)
+    for (i in seq_len(n_imp)) {
+      di <- long[long$.imp == i, ]
+      di <- di[di$.id %in% rows_idx, ]
+      fits[[i]] <- glm(as.formula(paste("poor ~", v)), data = di, family = binomial())
+    }
+    pl <- summary(pool(as.mira(fits)), conf.int = TRUE)
+    pl <- pl[pl$term != "(Intercept)", ]
+    out <- rbind(out, pl)
+  }
+  say("\n================================================================")
+  say("%s   (n = %d)", label, length(rows_idx))
+  say("================================================================")
+  say("%-18s %6s  %-26s %8s", "Term", "OR", "95% CI", "p")
+  for (i in seq_len(nrow(out))) {
+    say("%-18s %6.3f  (%.3f-%.3f)%s %8.4f",
+        out$term[i], exp(out$estimate[i]), exp(out$`2.5 %`[i]), exp(out$`97.5 %`[i]),
+        strrep(" ", 12), out$p.value[i])
+  }
+
+  # Display strings for Table 2, formatted HERE at full precision. Rounding a
+  # value that this log already truncated to 3 dp can land on the wrong 2-dp
+  # cell (0.8248 and 0.8252 both print as 0.825), so the manuscript strings are
+  # emitted by the script rather than reconstructed from its own output.
+  # Half-up, matching the convention verified for Table 1; a CI BOUND that would
+  # render as 1.00 without being 1 is given to 3 dp, because "1.00" reads as
+  # touching the null. That exception applies to bounds only, never to the OR.
+  hup    <- function(x, d) floor(x * 10^d + 0.5) / 10^d
+  f_or   <- function(x) sprintf("%.2f", hup(x, 2))
+  f_bnd  <- function(x) if (identical(f_or(x), "1.00") && abs(x - 1) > 5e-4)
+                          sprintf("%.3f", hup(x, 3)) else f_or(x)
+  say("\n--- display strings for Table 2 (unadjusted column) ---")
+  for (i in seq_len(nrow(out))) {
+    say("DISPLAY %-16s %s (%s-%s)", out$term[i],
+        f_or(exp(out$estimate[i])), f_bnd(exp(out$`2.5 %`[i])), f_bnd(exp(out$`97.5 %`[i])))
+  }
+  out
+}
+
+unadj <- fit_unadjusted(id_206, "UNADJUSTED - one model per variable, n = 206")
+
 ## ---------- assertions against the manuscript as applied (BATCH-BF) ----------
 say("\n--- assert against Table 2 as APPLIED to the manuscript (BATCH-BF) ---")
 or_of <- function(res, term) exp(res$pl$estimate[res$pl$term == term])
@@ -153,6 +202,33 @@ for (t in targets) {
 }
 say("\n  ALL COEFFICIENTS REGENERATE FROM THIS SCRIPT: %s", if (ok) "YES" else "NO")
 stopifnot(ok)
+
+## ---------- assert the unadjusted column of Table 2 as applied ----------
+# Compared as DISPLAY STRINGS, which is what the table actually contains: a
+# tolerance on the underlying number would not catch a cell that rounds the
+# other way.
+hup   <- function(x, d) floor(x * 10^d + 0.5) / 10^d
+f_or  <- function(x) sprintf("%.2f", hup(x, 2))
+f_bnd <- function(x) if (identical(f_or(x), "1.00") && abs(x - 1) > 5e-4)
+                       sprintf("%.3f", hup(x, 3)) else f_or(x)
+disp <- setNames(sprintf("%s (%s-%s)", f_or(exp(unadj$estimate)),
+                         f_bnd(exp(unadj$`2.5 %`)), f_bnd(exp(unadj$`97.5 %`))),
+                 unadj$term)
+pub_unadj <- c(sexmale        = "0.19 (0.09-0.41)",
+               age            = "1.00 (0.93-1.08)",
+               bmicOverweight = "1.89 (0.75-4.74)",
+               bmicObesity    = "0.76 (0.30-1.95)",
+               hb             = "0.83 (0.66-1.03)")
+say("\n--- assert the UNADJUSTED column of Table 2 (STROBE item 16a) ---")
+ok2 <- TRUE
+for (k in names(pub_unadj)) {
+  pass <- identical(unname(disp[k]), unname(pub_unadj[k]))
+  ok2 <- ok2 && pass
+  say("  %-16s script %-18s vs manuscript %-18s %s",
+      k, disp[k], pub_unadj[k], if (pass) "ok" else "*** MISMATCH ***")
+}
+stopifnot(ok2)
+say("  UNADJUSTED COLUMN REGENERATES: YES")
 
 say("\nEND  %s  (%.1f min)", format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
     as.numeric(difftime(Sys.time(), t0, units = "mins")))
