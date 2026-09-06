@@ -163,8 +163,9 @@ f <- file.path(OUT, "Figure3_MFA_correlation_circles.tif")
 # REPRODUCIBILITY: ggrepel places labels by a RANDOMISED optimisation, and it
 # draws from the RNG at RENDER time, not build time. Without a seed set here
 # this figure differs on every run (verified: three consecutive runs produced
-# three different files, while Figure 4 -- which uses repel = FALSE -- was
-# byte-identical every time). The seed makes the label layout deterministic;
+# three different files, while Figure 4 -- which used repel = FALSE at the
+# time -- was byte-identical every time; Figure 4 now repels too and carries
+# its own seed). The seed makes the label layout deterministic;
 # it changes nothing about the underlying analysis.
 set.seed(20260803)
 ggsave(f, combined, width = 7, height = 7, units = "in",
@@ -193,11 +194,14 @@ say("    PSQI  good vs poor : %.3f  %s", sepr(Bsex, d$psqi),
     if (sepr(Bsex, d$psqi) < 1) "-> groups OVERLAP" else "-> groups separate")
 say("    Sex   male vs female: %.3f", sepr(Bsex, d$sex))
 
-# pointsize raised from 1.6 to 3.6 (+2) at the author's request, 2026-08-04.
-# (+4, i.e. 5.6, was tried first and rejected: at that size the markers cover the
-#  95% confidence ellipses that the figure legend explicitly describes.)
+# pointsize history: 1.6 originally -> 3.6 (+2) on 2026-08-04 -> back to 1.6 (-2)
+# on 2026-09-06, both at the author's request. (5.6 was tried in 2026-08 and
+# rejected: at that size the markers cover the 95% confidence ellipses that the
+# figure legend explicitly describes.) Marker alpha was raised 0.55 -> 0.75 in the
+# same change: smaller markers occlude far less, so they can be more opaque
+# without hiding the ellipses, and small translucent points otherwise wash out.
 p_ind <- fviz_ellipses(Bsex, c("psqi", "sex"), geom = "point",
-                       pointsize = 3.6, labelsize = 3, repel = FALSE,
+                       pointsize = 1.6, labelsize = 3, repel = TRUE,
                        palette = c("#2196F3", "#C0FF3E", "#FFD700", "#E74C3C")) +
   theme_minimal(base_size = 11) +
   theme(plot.title  = element_text(face = "bold", size = 11, hjust = 0.5),
@@ -216,15 +220,38 @@ p_ind <- fviz_ellipses(Bsex, c("psqi", "sex"), geom = "point",
 #      with a text layer, and a text layer contributes its glyph -- the letter
 #      "a" -- as a legend key. Dropping that layer from the legend removes it;
 #      the labels themselves stay on the plot.
+n_txt <- 0L
 for (i in seq_along(p_ind$layers)) {
   g <- p_ind$layers[[i]]$geom
-  if (inherits(g, "GeomPoint")) p_ind$layers[[i]]$aes_params$alpha <- 0.55
-  if (inherits(g, "GeomText") || inherits(g, "GeomLabel"))
+  if (inherits(g, "GeomPoint")) p_ind$layers[[i]]$aes_params$alpha <- 0.75
+  # NOTE (2026-09-06): with repel = TRUE the text layer becomes GeomTextRepel,
+  # which does NOT inherit from GeomText -- so inherits(g, "GeomText") silently
+  # stopped matching and the stray "a" reappeared in the legend. Match on the
+  # class NAME instead, which catches the plain and the repel variants alike.
+  # bg.colour/bg.r draw a white halo: the centroid labels sit on top of the
+  # point clouds and are unreadable against dense colour without it.
+  # It MUST be spelled the British way: ggplot2's rename_aes() normalises
+  # the American spelling, so an aes_params entry written the American way
+  # is a key ggrepel never reads and the halo silently does nothing
+  # (that is exactly what happened here on the first attempt).
+  if (any(grepl("Text|Label", class(g)))) {
     p_ind$layers[[i]]$show.legend <- FALSE
+    p_ind$layers[[i]]$aes_params$bg.colour <- "white"
+    p_ind$layers[[i]]$aes_params$bg.r     <- 0.12
+    n_txt <- n_txt + 1L
+  }
 }
-say("  point alpha 0.55; text layers dropped from the legend (removes the stray \"a\")")
+say("  point alpha 0.75; labels repelled with a white halo; text layers dropped from the legend (removes the stray \"a\")")
 
+stopifnot("no text layer matched -- the legend fix would be silently dead" =
+           n_txt >= 1L)
 f4 <- file.path(OUT, "Figure4_MFA_individual_map.tif")
+# REPRODUCIBILITY: repel = TRUE means ggrepel, which places labels by a
+# RANDOMISED optimisation drawn at RENDER time. Without a seed here the file
+# differs on every run (that is exactly what happened to Figure 3 before its
+# seed was added). Seed it immediately before ggsave; it fixes the label
+# layout only and changes nothing about the analysis.
+set.seed(20260906)
 ggsave(f4, p_ind, width = 7, height = 5, units = "in",
        dpi = 1200, compression = "lzw", bg = "white")
 say("  written: %s (%.1f MB, 7x5 in, 1200 dpi, lzw)", f4, file.size(f4) / 1e6)

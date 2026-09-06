@@ -66,10 +66,13 @@ say("  S2/S4 PSQI:          %s", paste(dens_psqi,   collapse = ", "))
 stopifnot(length(dens_physio) > 0, length(dens_psqi) > 0)
 
 ## ---------- S1 / S2 : density, observed vs imputed ----------
-# 600 dpi, not 1200: these are dense antialiased panels that compress poorly.
+# 1200 dpi: Taylor & Francis requires line art at >= 1200 dpi, and every figure
+# here is line art. An earlier note in this project estimated ~40 MB per panel at
+# 1200 dpi and settled on 600; that estimate was never run. MEASURED 2026-08-19:
+# S1 1.36 / S2 1.45 / S3 4.95 / S4 4.88 MB. The size objection does not hold.
 dens <- function(vars, file, w, h) {
   fm <- as.formula(paste("~", paste(vars, collapse = " + ")))
-  tiff(file, width = w, height = h, units = "in", res = 600, compression = "lzw")
+  tiff(file, width = w, height = h, units = "in", res = 1200, compression = "lzw")
   print(densityplot(mids, fm, layout = c(4, 2), thicker = 3))
   dev.off()
   say("  written: %-46s %.2f MB", basename(file), file.size(file) / 1e6)
@@ -80,7 +83,7 @@ dens(dens_psqi,   file.path(OUT, "FigureS2_density_PSQI_components.tif"), 9.5, 4
 
 ## ---------- S3 / S4 : trace plots, convergence ----------
 trace <- function(vars, file, w, h) {
-  tiff(file, width = w, height = h, units = "in", res = 600, compression = "lzw")
+  tiff(file, width = w, height = h, units = "in", res = 1200, compression = "lzw")
   print(plot(mids, vars, layout = c(2, length(vars))))
   dev.off()
   say("  written: %-46s %.2f MB", basename(file), file.size(file) / 1e6)
@@ -122,7 +125,7 @@ say("  variance explained: Dim1 %.1f%% | Dim2 %.1f%%", eg[1], eg[2])
 # fviz_ellipses assigns the palette across the pooled levels ALPHABETICALLY
 # (Dysfunction, No_dysfunction, Normal, Obesity, Overweight), not per variable.
 p <- fviz_ellipses(res, c("bmic", "dysf"), geom = "point",
-                   pointsize = 3.6, labelsize = 3, repel = FALSE,
+                   pointsize = 1.6, labelsize = 3, repel = TRUE,
                    palette = c("#E74C3C", "#2196F3",
                                "#7FBF3F", "#B0651F", "#FFD700")) +
   theme_minimal(base_size = 11) +
@@ -138,13 +141,37 @@ p <- fviz_ellipses(res, c("bmic", "dysf"), geom = "point",
 #  (1) alpha on the markers so the 95% confidence ellipses stay visible;
 #  (2) drop the text layers from the legend -- a text layer contributes its
 #      glyph, the letter "a", as a spurious legend key.
+n_txt <- 0L
 for (i in seq_along(p$layers)) {
   g <- p$layers[[i]]$geom
-  if (inherits(g, "GeomPoint")) p$layers[[i]]$aes_params$alpha <- 0.55
-  if (inherits(g, "GeomText") || inherits(g, "GeomLabel")) p$layers[[i]]$show.legend <- FALSE
+  if (inherits(g, "GeomPoint")) p$layers[[i]]$aes_params$alpha <- 0.75
+  # NOTE (2026-09-06): with repel = TRUE the text layer becomes GeomTextRepel,
+  # which does NOT inherit from GeomText -- so inherits(g, "GeomText") silently
+  # stopped matching and the stray "a" reappeared in the legend. Match on the
+  # class NAME instead, which catches the plain and the repel variants alike.
+  # bg.colour/bg.r draw a white halo: the centroid labels sit on top of the
+  # point clouds and are unreadable against dense colour without it.
+  # It MUST be spelled the British way: ggplot2's rename_aes() normalises
+  # the American spelling, so an aes_params entry written the American way
+  # is a key ggrepel never reads and the halo silently does nothing
+  # (that is exactly what happened here on the first attempt).
+  if (any(grepl("Text|Label", class(g)))) {
+    p$layers[[i]]$show.legend <- FALSE
+    p$layers[[i]]$aes_params$bg.colour <- "white"
+    p$layers[[i]]$aes_params$bg.r     <- 0.12
+    n_txt <- n_txt + 1L
+  }
 }
 
+stopifnot("no text layer matched -- the legend fix would be silently dead" =
+           n_txt >= 1L)
 f8 <- file.path(OUT, "FigureS8_MFA_Comp7_bmic.tif")
+# REPRODUCIBILITY: repel = TRUE means ggrepel, which places labels by a
+# RANDOMISED optimisation drawn at RENDER time. Without a seed here the file
+# differs on every run (that is exactly what happened to Figure 3 before its
+# seed was added). Seed it immediately before ggsave; it fixes the label
+# layout only and changes nothing about the analysis.
+set.seed(20260906)
 ggsave(f8, p, width = 7, height = 5, units = "in",
        dpi = 1200, compression = "lzw", bg = "white")
 say("  written: %-46s %.2f MB", basename(f8), file.size(f8) / 1e6)
