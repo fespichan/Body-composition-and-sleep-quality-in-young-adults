@@ -1,7 +1,6 @@
-# Body composition and sleep quality in young adults
+# Sex differences in sleep quality, body composition and hemoglobin in young adults
 
-Analysis code for the cross-sectional study **"Biological and Anthropometric Correlates of Sleep
-Quality in a Young-Adult University Sample"** (Universidad Nacional del Callao, Peru).
+Analysis code for the cross-sectional study **"Sex Differences in Sleep Quality in a Young-Adult University Sample: A Cross-Sectional Study of Body Composition and Hemoglobin"** (Universidad Nacional del Callao, Peru).
 
 The design is **explanatory**: associations are reported as odds ratios with 95% confidence
 intervals. The study does **not** develop or evaluate a prediction model.
@@ -16,9 +15,8 @@ intervals. The study does **not** develop or evaluate a prediction model.
 Cite the archived code through its **concept DOI**, which always resolves to the most recent
 version:
 
-> Espichán, F., Carbajal, L., & Siccha Macassi, A. L. (2026). *Analysis code for: Biological and
-> Anthropometric Correlates of Sleep Quality in a Young-Adult University Sample* [Computer
-> software]. Zenodo. https://doi.org/10.5281/zenodo.21814201
+> Espichán, F., Carbajal, L., & Siccha Macassi, A. L. (2026). *Analysis code for: Sex Differences in Sleep Quality in a Young-Adult University Sample: A Cross-Sectional Study of Body Composition and Hemoglobin*
+> [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21814201
 
 Every release is archived under that concept DOI with its own version DOI. To cite an exact state
 of the code rather than the latest, use the version DOI of the release you used — they are listed

@@ -101,8 +101,8 @@ ord <- c("sexmale", "age", "bmicOverweight", "bmicObesity", "hb")
 # deutan, 25.8 normal vision) against a light surface.
 DOM <- c(sexmale = "Demographic", age = "Demographic",
          bmicOverweight = "Adiposity", bmicObesity = "Adiposity",
-         hb = "Haematological")
-PAL <- c(Demographic = "#2979FF", Adiposity = "#FF6D00", Haematological = "#00BFA5")
+         hb = "Hematological")   # US spelling, as in the manuscript (2026-12-02)
+PAL <- c(Demographic = "#2979FF", Adiposity = "#FF6D00", Hematological = "#00BFA5")
 pl  <- pl[match(ord, pl$term), ]
 pl$label <- LAB[as.character(pl$term)]     # RULE (2) again: character, not factor
 

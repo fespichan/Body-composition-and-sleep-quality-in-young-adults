@@ -4,11 +4,13 @@ message: >-
   When citing the study itself, please cite the associated article.
 type: software
 title: >-
-  Analysis code for: Biological and Anthropometric Correlates of Sleep
-  Quality in a Young-Adult University Sample
+  Analysis code for: Sex Differences in Sleep Quality in a Young-Adult
+  University Sample: A Cross-Sectional Study of Body Composition and
+  Hemoglobin
 abstract: >-
-  Reproducible R pipeline for a cross-sectional study of sleep quality
-  (Pittsburgh Sleep Quality Index) and body composition in a young-adult
+  Reproducible R pipeline for a cross-sectional study of sex differences in
+  sleep quality (Pittsburgh Sleep Quality Index) and their association with
+  body composition and hemoglobin in a young-adult
   university sample (Universidad Nacional del Callao, Peru). Covers
   de-identification, a three-stage clinical audit of the physiological
   measurements, multiple imputation by chained equations (m = 100), the
@@ -44,8 +46,8 @@ authors:
 repository-code: >-
   https://github.com/fespichan/Body-composition-and-sleep-quality-in-young-adults
 license: MIT
-version: '1.3'
-date-released: '2026-08-06'
+version: '1.6'
+date-released: '2026-12-02'
 
 identifiers:
   - type: doi
@@ -75,8 +77,8 @@ keywords:
 # preferred-citation:
 #   type: article
 #   title: >-
-#     Biological and Anthropometric Correlates of Sleep Quality in a
-#     Young-Adult University Sample: A Cross-Sectional Study
+#     Sex Differences in Sleep Quality in a Young-Adult University Sample:
+#     A Cross-Sectional Study of Body Composition and Hemoglobin
 #   authors:
 #     - family-names: Espichán
 #       given-names: Fabio
